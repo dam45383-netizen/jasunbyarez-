@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AREZSTR STORE</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial;}
+body{background:black;color:white;overflow-x:hidden;}
+
+/* BG */
+canvas{
+    position:fixed;
+    top:0;
+    left:0;
+    z-index:-1;
+}
+
+/* TITLE */
+.title{
+    text-align:center;
+    font-size:34px;
+    color:red;
+    padding:15px;
+    text-shadow:0 0 15px red,0 0 30px red;
+}
+
+/* NAV */
+nav{
+    display:flex;
+    justify-content:center;
+    gap:12px;
+    padding:12px;
+    flex-wrap:wrap;
+}
+
+nav button{
+    border:1px solid red;
+    color:red;
+    background:transparent;
+    padding:10px 16px;
+    border-radius:25px;
+    font-size:14px;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+nav button:hover{
+    background:red;
+    color:black;
+    box-shadow:0 0 10px red;
+}
+
+/* TOGGLE */
+.view-toggle{
+    position:fixed;
+    top:15px;
+    right:15px;
+    display:flex;
+    gap:8px;
+    z-index:999;
+}
+
+.view-toggle button{
+    width:45px;
+    height:45px;
+    border-radius:12px;
+    border:1px solid rgba(255,0,0,0.5);
+    background:rgba(0,0,0,0.5);
+    color:red;
+    font-size:20px;
+    cursor:pointer;
+    backdrop-filter:blur(6px);
+    box-shadow:0 0 10px rgba(255,0,0,0.3);
+    transition:0.2s;
+}
+
+.view-toggle button:hover{
+    background:red;
+    color:black;
+}
+
+.view-toggle .active{
+    background:red;
+    color:black;
+}
+
+/* GRID */
+.container{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+    padding:20px;
+}
+
+/* CARD */
+.card{
+    height:190px;
+    background:linear-gradient(145deg,#111,#1a0000);
+    border-radius:15px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    box-shadow:0 0 15px rgba(255,0,0,0.3);
+    opacity:0;
+    transform:translateY(30px);
+    animation:fadeUp 0.5s forwards;
+}
+
+@keyframes fadeUp{
+    to{opacity:1;transform:translateY(0);}
+}
+
+.card:hover{
+    transform:scale(1.07);
+    box-shadow:0 0 25px red;
+}
+
+.card h3{
+    font-size:20px;
+}
+
+.price{
+    color:red;
+    margin:10px 0;
+    font-size:18px;
+}
+
+.buy{
+    background:red;
+    border:none;
+    padding:10px 16px;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:bold;
+    cursor:pointer;
+    box-shadow:0 0 10px red;
+    transition:0.3s;
+}
+
+.buy:hover{
+    transform:scale(1.1);
+    box-shadow:0 0 25px red;
+}
+
+/* LIST */
+.list{
+    display:block !important;
+}
+
+.list .card{
+    height:auto;
+    flex-direction:row;
+    justify-content:space-between;
+    padding:15px;
+}
+
+.list .price{display:none;}
+
+/* MODAL */
+.modal{
+    position:fixed;
+    top:0;left:0;
+    width:100%;height:100%;
+    background:rgba(0,0,0,0.85);
+    display:none;
+    justify-content:center;
+    align-items:center;
+}
+
+.modal-box{
+    background:#111;
+    padding:25px;
+    border-radius:12px;
+    border:1px solid red;
+    text-align:center;
+    box-shadow:0 0 20px red;
+    transform:scale(0.7);
+    animation:zoomIn 0.3s forwards;
+}
+
+@keyframes zoomIn{
+    to{transform:scale(1);}
+}
+
+.modal-box h3{
+    font-size:18px;
+    margin-bottom:10px;
+}
+
+.modal-box button{
+    margin:5px;
+    padding:10px 14px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.yes{background:red;color:black;}
+.no{background:gray;color:white;}
+</style>
+</head>
+
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="view-toggle">
+    <button id="btnGrid" onclick="setGrid()">☷</button>
+    <button id="btnList" onclick="setList()">☰</button>
+</div>
+
+<div class="title">AREZSTR</div>
+
+<nav>
+    <button onclick="filter('like')">LIKE</button>
+    <button onclick="filter('views')">VIEWS</button>
+    <button onclick="filter('followers')">FOLLOWERS</button>
+    <button onclick="filter('member')">WA MEMBER SL</button>
+    <button onclick="filter('jasun')">MURID JASUN</button>
+</nav>
+
+<div class="container" id="produk"></div>
+
+<div class="modal" id="modal">
+    <div class="modal-box">
+        <h3 id="modalProduk"></h3>
+        <p>Anda yakin ingin membeli ini?</p>
+        <button class="yes" onclick="lanjut()">Ya</button>
+        <button class="no" onclick="tutup()">Tidak</button>
+    </div>
+</div>
+
+<script>
+const nomorWA="6285177895779";
+let products=[];
+let currentPesan="";
+
+/* DATA */
+function generate(){
+for(let i=1;i<=50;i++){
+products.push({type:"like",name:(i*1000)+" Like",price:(i*3)+"K"});
+}
+for(let i=1;i<=50;i++){
+products.push({type:"views",name:(i*1000)+" Views",price:(i*1)+"K"});
+}
+let f=50,p=3;
+for(let i=1;i<=50;i++){
+products.push({type:"followers",name:f+" Followers",price:p+"K"});
+f+=50;p+=2;
+}
+let m=20,mp=2;
+for(let i=1;i<=50;i++){
+products.push({type:"member",name:m+" Member SL",price:mp+"K"});
+m+=10;mp+=1;
+}
+products.push({type:"jasun",name:"Murid Jasun",price:"15K"});
+}
+generate();
+
+/* RENDER */
+function render(list){
+produk.innerHTML="";
+list.forEach((p,i)=>{
+let delay=i*0.03;
+produk.innerHTML+=`
+<div class="card" style="animation-delay:${delay}s">
+<h3>${p.name}</h3>
+<div class="price">${p.price}</div>
+<button class="buy" onclick="beli('${p.name}','${p.price}')">BELI</button>
+</div>
+`;
+});
+}
+
+function filter(type){
+render(products.filter(p=>p.type===type));
+}
+
+/* VIEW */
+function setGrid(){
+produk.classList.remove("list");
+btnGrid.classList.add("active");
+btnList.classList.remove("active");
+}
+
+function setList(){
+produk.classList.add("list");
+btnList.classList.add("active");
+btnGrid.classList.remove("active");
+}
+btnGrid.classList.add("active");
+
+/* MODAL */
+function beli(nama,harga){
+currentPesan=encodeURIComponent(`bang, mau beli ${nama} harga ${harga}`);
+modalProduk.innerText=nama+" ("+harga+")";
+modal.style.display="flex";
+}
+
+function tutup(){
+modal.style.display="none";
+}
+
+function lanjut(){
+window.open(`https://wa.me/${nomorWA}?text=${currentPesan}`,"_blank");
+tutup();
+}
+
+render(products);
+
+/* PARTICLE */
+const canvas=document.getElementById("bg");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let particles=[];
+for(let i=0;i<80;i++){
+particles.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+size:Math.random()*2,
+speed:Math.random()*1+0.5
+});
+}
+
+function animate(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle="red";
+
+particles.forEach(p=>{
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+ctx.fill();
+
+p.y-=p.speed;
+if(p.y<0){
+p.y=canvas.height;
+p.x=Math.random()*canvas.width;
+}
+});
+
+requestAnimationFrame(animate);
+}
+animate();
+</script>
+
+</body>
+</html>
